@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>KipExperiencing — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --bg:#09060f;--p900:#130020;--p800:#200035;--p700:#2d0045;
+  --p600:#3d005c;--p400:#5a0d82;--p200:#b8a0d8;
+  --g600:#c9920a;--g500:#e8b030;--g300:#f5cc60;
+  --cream:#faf6ff;--r:10px;--max:940px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:16px;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--cream);min-height:100vh;-webkit-font-smoothing:antialiased;}
+h1,h2,h3,h4{font-family:'Playfair Display',serif;}
+a{color:inherit;text-decoration:none;}
+button,input,select,textarea{font-family:inherit;}
+button{cursor:pointer;}
+
+/* ── LOGIN SCREEN ─────────────────────────── */
+.login-screen{
+  display:flex;min-height:100vh;align-items:center;justify-content:center;
+  padding:2rem;
+  background:radial-gradient(ellipse at 30% 50%,rgba(61,0,92,.35) 0%,var(--bg) 65%);
+}
+.login-box{
+  background:rgba(250,246,255,.03);
+  border:1px solid rgba(250,246,255,.07);
+  border-radius:18px;padding:2.75rem;width:100%;max-width:400px;
+  box-shadow:0 40px 80px rgba(0,0,0,.5);
+}
+.login-logo{
+  display:flex;align-items:center;gap:.65rem;margin-bottom:2rem;
+  font-family:'Playfair Display',serif;font-weight:700;font-size:1rem;color:var(--cream);
+}
+.llogo-mark{
+  width:36px;height:36px;border-radius:9px;
+  background:linear-gradient(135deg,var(--g600),var(--g300));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;font-weight:900;font-size:1.1rem;color:var(--bg);
+}
+.login-title{font-size:1.5rem;font-weight:900;color:var(--cream);margin-bottom:.35rem;}
+.login-sub{font-size:.8rem;color:rgba(250,246,255,.38);margin-bottom:2rem;}
+.lfg{margin-bottom:1rem;}
+.lfg label{display:block;font-size:.7rem;font-weight:600;color:rgba(250,246,255,.4);margin-bottom:.35rem;letter-spacing:.05em;text-transform:uppercase;}
+.lfg input{
+  width:100%;background:rgba(250,246,255,.05);
+  border:1.5px solid rgba(250,246,255,.09);border-radius:8px;
+  padding:.7rem 1rem;color:var(--cream);font-size:.9rem;outline:none;
+  transition:border-color .2s;
+}
+.lfg input:focus{border-color:rgba(201,146,10,.45);}
+.lfg input::placeholder{color:rgba(250,246,255,.25);}
+.login-btn{
+  width:100%;background:var(--g600);color:var(--bg);
+  border:none;padding:.85rem;border-radius:9999px;
+  font-size:.9rem;font-weight:700;cursor:pointer;margin-top:.5rem;
+  transition:background .2s;
+}
+.login-btn:hover{background:var(--g500);}
+.login-btn:disabled{opacity:.5;cursor:not-allowed;}
+.login-err{
+  margin-top:.9rem;padding:.65rem 1rem;border-radius:8px;
+  background:rgba(127,29,29,.35);color:#fca5a5;
+  font-size:.78rem;display:none;
+}
+.login-note{
+  margin-top:1.5rem;font-size:.7rem;color:rgba(250,246,255,.2);
+  text-align:center;line-height:1.5;
+}
+
+/* ── ADMIN APP ────────────────────────────── */
+.admin-app{display:none;min-height:100vh;}
+.admin-topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(9,6,15,.95);backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(250,246,255,.06);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.9rem clamp(1.25rem,4vw,2.5rem);
+}
+.topbar-left{display:flex;align-items:center;gap:.75rem;}
+.topbar-logo{display:flex;align-items:center;gap:.6rem;font-family:'Playfair Display',serif;font-weight:700;font-size:.92rem;}
+.topbar-logo-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--g600),var(--g300));display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:900;font-size:.85rem;color:var(--bg);}
+.topbar-badge{background:rgba(201,146,10,.15);color:var(--g300);border-radius:9999px;padding:.18rem .65rem;font-size:.65rem;font-weight:700;letter-spacing:.06em;}
+.topbar-right{display:flex;align-items:center;gap:.75rem;}
+.user-email{font-size:.75rem;color:rgba(250,246,255,.38);}
+.btn-signout{background:rgba(250,246,255,.06);border:1px solid rgba(250,246,255,.08);color:rgba(250,246,255,.5);border-radius:9999px;padding:.38rem .95rem;font-size:.72rem;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-signout:hover{background:rgba(250,246,255,.1);color:var(--cream);}
+.btn-site{background:var(--g600);color:var(--bg);border:none;border-radius:9999px;padding:.38rem .95rem;font-size:.72rem;font-weight:700;cursor:pointer;transition:background .2s;}
+.btn-site:hover{background:var(--g500);}
+
+.admin-body{max-width:var(--max);margin:0 auto;padding:2rem clamp(1.25rem,4vw,2.5rem) 4rem;}
+
+/* Tabs */
+.adm-tabs{display:flex;gap:.38rem;flex-wrap:wrap;margin-bottom:2rem;border-bottom:1px solid rgba(250,246,255,.05);padding-bottom:1.25rem;}
+.atab{padding:.42rem .9rem;border-radius:9999px;font-size:.7rem;font-weight:600;letter-spacing:.04em;background:rgba(250,246,255,.04);color:rgba(250,246,255,.42);border:1px solid rgba(250,246,255,.06);cursor:pointer;transition:all .2s;}
+.atab:hover{background:rgba(250,246,255,.07);}
+.atab.on{background:var(--g600);color:var(--bg);border-color:var(--g600);}
+.asec{display:none;}.asec.on{display:block;}
+
+/* Forms */
+.alist{display:flex;flex-direction:column;gap:.55rem;margin-bottom:1.3rem;max-height:280px;overflow-y:auto;}
+.ai{display:flex;align-items:center;justify-content:space-between;background:rgba(250,246,255,.025);border:1px solid rgba(250,246,255,.04);border-radius:var(--r);padding:.85rem;}
+.ai strong{display:block;font-size:.82rem;color:var(--cream);}
+.ai span{font-size:.67rem;color:rgba(250,246,255,.28);}
+.ai-btns{display:flex;gap:.28rem;}
+.aform{background:rgba(250,246,255,.02);border:1px solid rgba(250,246,255,.04);border-radius:var(--r);padding:1.3rem;margin-top:1.1rem;}
+.aform h4{font-size:.78rem;font-weight:700;color:var(--cream);margin-bottom:1rem;letter-spacing:.04em;}
+.fg{margin-bottom:.8rem;}
+.fg label{display:block;font-size:.68rem;font-weight:600;color:rgba(250,246,255,.36);margin-bottom:.32rem;letter-spacing:.04em;}
+.fg input,.fg select,.fg textarea{width:100%;background:rgba(250,246,255,.045);border:1.5px solid rgba(250,246,255,.08);border-radius:7px;padding:.55rem .85rem;color:var(--cream);font-size:.8rem;outline:none;transition:border-color .18s;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:rgba(201,146,10,.38);}
+.fg select option{background:var(--p900);}
+.fg textarea{resize:vertical;min-height:80px;}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.ip{margin-top:.4rem;width:100%;max-height:140px;object-fit:cover;border-radius:var(--r);display:none;border:1px solid rgba(201,146,10,.15);}
+.ul-row{display:flex;align-items:center;gap:.55rem;margin-bottom:.38rem;}
+.ul-lbl{display:flex;align-items:center;gap:.38rem;padding:.38rem .85rem;border-radius:6px;background:rgba(201,146,10,.1);color:var(--g300);font-size:.68rem;font-weight:600;cursor:pointer;border:1px solid rgba(201,146,10,.18);}
+.ul-lbl input{display:none;}
+.btn-ed{padding:.22rem .6rem;border-radius:5px;font-size:.65rem;font-weight:600;background:rgba(74,10,110,.3);color:var(--p200);cursor:pointer;border:none;}
+.btn-dl{padding:.22rem .6rem;border-radius:5px;font-size:.65rem;font-weight:600;background:rgba(127,29,29,.3);color:#fca5a5;cursor:pointer;border:none;}
+.asave{background:var(--g600);color:var(--bg);border:none;padding:.62rem 1.5rem;border-radius:9999px;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .2s;}
+.asave:hover{background:var(--g500);}
+.acancel{background:rgba(250,246,255,.05);color:rgba(250,246,255,.5);border:none;padding:.62rem 1.1rem;border-radius:9999px;font-size:.76rem;font-weight:600;cursor:pointer;margin-left:.38rem;}
+.anote{font-size:.72rem;color:rgba(250,246,255,.28);line-height:1.6;margin-bottom:.85rem;}
+.em-item{display:flex;align-items:center;justify-content:space-between;background:rgba(250,246,255,.025);border:1px solid rgba(250,246,255,.04);border-radius:var(--r);padding:.65rem .85rem;font-size:.76rem;color:var(--cream);}
+.em-item button{background:rgba(127,29,29,.3);color:#fca5a5;border:none;border-radius:5px;padding:.16rem .5rem;font-size:.63rem;font-weight:600;cursor:pointer;}
+.mo-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:.32rem;margin-top:.38rem;}
+.mo-lbl{display:flex;flex-direction:column;align-items:center;gap:.16rem;background:rgba(250,246,255,.025);border:1px solid rgba(250,246,255,.05);border-radius:6px;padding:.34rem .16rem;font-size:.58rem;color:rgba(250,246,255,.38);cursor:pointer;transition:all .15s;}
+.mo-lbl:has(input:checked){background:rgba(201,146,10,.1);border-color:rgba(201,146,10,.28);color:var(--g500);}
+.gal-prev-vid{display:none;margin-top:.4rem;width:100%;max-height:140px;border-radius:var(--r);}
+/* Toast */
+#gl{position:fixed;bottom:1.3rem;left:50%;transform:translateX(-50%);border-radius:9999px;padding:.52rem 1.35rem;font-size:.77rem;font-weight:600;z-index:99999;font-family:'Outfit',sans-serif;opacity:0;transition:opacity .4s;box-shadow:0 4px 18px rgba(0,0,0,.4);white-space:nowrap;pointer-events:none;}
+/* RLS setup guide */
+.setup-box{background:rgba(201,146,10,.06);border:1px solid rgba(201,146,10,.18);border-radius:var(--r);padding:1.25rem;margin-bottom:1.5rem;}
+.setup-box h4{color:var(--g500);font-size:.82rem;font-weight:700;margin-bottom:.5rem;}
+.setup-box p{font-size:.75rem;color:rgba(250,246,255,.45);line-height:1.6;margin-bottom:.4rem;}
+.setup-box code{display:block;background:rgba(0,0,0,.3);border-radius:6px;padding:.75rem;font-size:.68rem;color:var(--g300);margin-top:.5rem;line-height:1.7;overflow-x:auto;white-space:pre;}
+@media(max-width:640px){.fg2{grid-template-columns:1fr;}.topbar-logo span{display:none;}.user-email{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN SCREEN ──────────────────────── -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="llogo-mark">K</div>
+      KipExperiencing Ventures
+    </div>
+    <h2 class="login-title">Admin Login</h2>
+    <p class="login-sub">Sign in with your authorised account to manage the site.</p>
+    <div class="lfg">
+      <label>Email address</label>
+      <input type="email" id="l-email" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div class="lfg">
+      <label>Password</label>
+      <input type="password" id="l-pass" placeholder="••••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-err" id="login-err"></div>
+    <p class="login-note">This page is not linked from the public site.<br/>Bookmark it for private access.</p>
+  </div>
+</div>
+
+<!-- ── ADMIN APP ─────────────────────────── -->
+<div class="admin-app" id="admin-app">
+  <div class="admin-topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">
+        <div class="topbar-logo-mark">K</div>
+        <span>KipExperiencing</span>
+      </div>
+      <div class="topbar-badge">Admin</div>
+    </div>
+    <div class="topbar-right">
+      <span class="user-email" id="user-email"></span>
+      <button class="btn-site" onclick="window.open('index.html','_blank')">View Site</button>
+      <button class="btn-signout" onclick="doSignOut()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="admin-body">
+
+    <!-- RLS Setup notice — shown until RLS confirmed active -->
+    <div class="setup-box" id="rls-notice" style="display:none">
+      <h4>⚠ One-time Security Setup Required</h4>
+      <p>To fully secure this admin panel, run the SQL below in your <strong>Supabase Dashboard → SQL Editor</strong>. This enables Row Level Security so only authenticated users (you and Kip) can write data — even if someone finds this page, they cannot modify anything without a valid login.</p>
+      <p>After running it, this notice disappears automatically.</p>
+      <code>-- Enable RLS on all tables
+ALTER TABLE events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE gallery ENABLE ROW LEVEL SECURITY;
+ALTER TABLE blog ENABLE ROW LEVEL SECURITY;
+ALTER TABLE merch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tickets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE logos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE subscribers ENABLE ROW LEVEL SECURITY;
+
+-- Public can read everything
+CREATE POLICY "public_read" ON events FOR SELECT USING (true);
+CREATE POLICY "public_read" ON gallery FOR SELECT USING (true);
+CREATE POLICY "public_read" ON blog FOR SELECT USING (true);
+CREATE POLICY "public_read" ON merch FOR SELECT USING (true);
+CREATE POLICY "public_read" ON tickets FOR SELECT USING (true);
+CREATE POLICY "public_read" ON logos FOR SELECT USING (true);
+CREATE POLICY "public_read" ON settings FOR SELECT USING (true);
+CREATE POLICY "public_read" ON subscribers FOR SELECT USING (true);
+
+-- Only logged-in admins can write
+CREATE POLICY "auth_write" ON events FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "auth_write" ON gallery FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "auth_write" ON blog FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "auth_write" ON merch FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "auth_write" ON tickets FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "auth_write" ON logos FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "auth_write" ON settings FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "auth_write" ON subscribers FOR ALL USING (auth.role() = 'authenticated');</code>
+      <p style="margin-top:.75rem;">Then go to <strong>Supabase → Authentication → Users → Invite User</strong> to create accounts for yourself and Kip.</p>
+    </div>
+
+    <div class="adm-tabs">
+      <button class="atab on" onclick="swTab('hero')">Hero Media</button>
+      <button class="atab" onclick="swTab('events')">Events</button>
+      <button class="atab" onclick="swTab('gallery')">Gallery</button>
+      <button class="atab" onclick="swTab('blog')">Blog</button>
+      <button class="atab" onclick="swTab('merch')">Merch</button>
+      <button class="atab" onclick="swTab('tickets')">Tickets</button>
+      <button class="atab" onclick="swTab('logos')">Logo</button>
+      <button class="atab" onclick="swTab('profile')">Profile Photo</button>
+      <button class="atab" onclick="swTab('subs')">Subscribers</button>
+    </div>
+
+    <!-- HERO MEDIA -->
+    <div class="asec on" id="at-hero">
+      <p class="anote">Controls what appears on the right side of the hero. Upload Kip's photo or a video. Photo recommended for best impact.</p>
+      <div class="aform">
+        <h4>Hero Media</h4>
+        <div class="fg"><label>Media Type</label><select id="hero-type"><option value="image">Photo</option><option value="video">Video</option></select></div>
+        <div class="fg">
+          <label>Upload or paste URL</label>
+          <div class="ul-row"><label class="ul-lbl"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload<input type="file" id="hero-f" accept="image/*,video/mp4,video/webm"/></label></div>
+          <input type="url" id="hero-url" placeholder="https://..." oninput="pvHero()"/>
+          <img id="hero-prev-img" class="ip"/>
+          <video id="hero-prev-vid" class="gal-prev-vid" muted></video>
+        </div>
+        <button class="asave" onclick="saveHeroMedia()">Save &amp; Apply</button>
+      </div>
+    </div>
+
+    <!-- EVENTS -->
+    <div class="asec" id="at-events">
+      <div class="alist" id="al-ev"></div>
+      <div class="aform">
+        <h4 id="ev-fh">+ Add Event</h4><input type="hidden" id="ev-id"/>
+        <div class="fg2"><div class="fg"><label>Name</label><input type="text" id="ev-name" placeholder="Friday Trivia Night"/></div><div class="fg"><label>Date</label><input type="date" id="ev-date"/></div></div>
+        <div class="fg2"><div class="fg"><label>Time</label><input type="text" id="ev-time" placeholder="7:00 pm"/></div><div class="fg"><label>Venue</label><input type="text" id="ev-venue" placeholder="Carnivore Grounds"/></div></div>
+        <div class="fg2"><div class="fg"><label>Type</label><select id="ev-type"><option>In-Person</option><option>Online</option></select></div><div class="fg"><label>Category</label><select id="ev-cat"><option>Trivia</option><option>Game Night</option><option>Karaoke</option><option>Mixed</option></select></div></div>
+        <div class="fg2"><div class="fg"><label>Day</label><select id="ev-day"><option>Weekday</option><option>Weekend</option></select></div><div class="fg"><label>Price</label><input type="text" id="ev-price" placeholder="Ksh 800 or Free"/></div></div>
+        <div class="fg"><label>Poster Image</label>
+          <div class="ul-row"><label class="ul-lbl"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload<input type="file" id="ev-img-f" accept="image/*"/></label></div>
+          <input type="url" id="ev-img" placeholder="https://..." oninput="pv('ev-img','ev-ip')"/><img class="ip" id="ev-ip"/>
+        </div>
+        <div style="display:flex;gap:.38rem;margin-top:.7rem;"><button class="asave" onclick="saveEv()">Save Event</button><button class="acancel" onclick="cancelEv()">Cancel</button></div>
+      </div>
+    </div>
+
+    <!-- GALLERY -->
+    <div class="asec" id="at-gallery">
+      <div class="alist" id="al-gal"></div>
+      <div class="aform">
+        <h4 id="gl-fh">+ Add Photo or Video</h4><input type="hidden" id="gl-id"/>
+        <div class="fg"><label>Upload File (photo or video)</label>
+          <div class="ul-row"><label class="ul-lbl"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload<input type="file" id="gl-f" accept="image/*,video/mp4,video/webm,video/quicktime"/></label></div>
+          <input type="url" id="gl-url" placeholder="https://..." oninput="pvGal()"/>
+          <img id="gl-ip-img" class="ip"/>
+          <video id="gl-ip-vid" class="gal-prev-vid" muted controls></video>
+        </div>
+        <div class="fg"><label>Caption (optional)</label><input type="text" id="gl-cap" placeholder="Friday night at Westlands"/></div>
+        <div style="display:flex;gap:.38rem;margin-top:.7rem;"><button class="asave" onclick="saveGal()">Save Media</button><button class="acancel" onclick="cancelGal()">Cancel</button></div>
+      </div>
+    </div>
+
+    <!-- BLOG -->
+    <div class="asec" id="at-blog">
+      <div class="alist" id="al-bl"></div>
+      <div class="aform">
+        <h4 id="bl-fh">+ Write Post</h4><input type="hidden" id="bl-id"/>
+        <div class="fg"><label>Title</label><input type="text" id="bl-title" placeholder="Friday Night Recap"/></div>
+        <div class="fg2"><div class="fg"><label>Tag</label><input type="text" id="bl-tag" placeholder="Recap"/></div><div class="fg"><label>Emoji</label><input type="text" id="bl-emoji" placeholder="🎤" maxlength="2"/></div></div>
+        <div class="fg"><label>Content (double line-break = new paragraph)</label><textarea id="bl-exc" rows="5" placeholder="It was one of those nights..."></textarea></div>
+        <div class="fg"><label>Cover Image</label>
+          <div class="ul-row"><label class="ul-lbl"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload<input type="file" id="bl-img-f" accept="image/*"/></label></div>
+          <input type="url" id="bl-img" placeholder="https://..." oninput="pv('bl-img','bl-ip')"/><img class="ip" id="bl-ip"/>
+        </div>
+        <div style="display:flex;gap:.38rem;margin-top:.7rem;"><button class="asave" onclick="saveBl()">Publish Post</button><button class="acancel" onclick="cancelBl()">Cancel</button></div>
+      </div>
+    </div>
+
+    <!-- MERCH -->
+    <div class="asec" id="at-merch">
+      <div class="alist" id="al-mc"></div>
+      <div class="aform">
+        <h4 id="mc-fh">+ Add Item</h4><input type="hidden" id="mc-id"/>
+        <div class="fg2"><div class="fg"><label>Name</label><input type="text" id="mc-name" placeholder="KipExperiencing Tee"/></div><div class="fg"><label>Price</label><input type="text" id="mc-price" placeholder="Ksh 1,200"/></div></div>
+        <div class="fg"><label>Description</label><input type="text" id="mc-desc" placeholder="One-line description"/></div>
+        <div class="fg"><label>Buy Link (WhatsApp or store URL)</label><input type="url" id="mc-link" placeholder="https://wa.me/..."/></div>
+        <div class="fg"><label>Image</label>
+          <div class="ul-row"><label class="ul-lbl"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload<input type="file" id="mc-img-f" accept="image/*"/></label></div>
+          <input type="url" id="mc-img" placeholder="https://..." oninput="pv('mc-img','mc-ip')"/><img class="ip" id="mc-ip"/>
+        </div>
+        <div style="display:flex;gap:.38rem;margin-top:.7rem;"><button class="asave" onclick="saveMc()">Save Item</button><button class="acancel" onclick="cancelMc()">Cancel</button></div>
+      </div>
+    </div>
+
+    <!-- TICKETS -->
+    <div class="asec" id="at-tickets">
+      <div class="alist" id="al-tk"></div>
+      <div class="aform">
+        <h4 id="tk-fh">+ Add Ticket Link</h4><input type="hidden" id="tk-id"/>
+        <div class="fg2"><div class="fg"><label>Platform</label><input type="text" id="tk-name" placeholder="Eventbrite"/></div><div class="fg"><label>Event Name</label><input type="text" id="tk-event" placeholder="Friday Trivia Night"/></div></div>
+        <div class="fg2"><div class="fg"><label>Price</label><input type="text" id="tk-price" placeholder="Ksh 800"/></div><div class="fg"><label>URL</label><input type="url" id="tk-url" placeholder="https://..."/></div></div>
+        <div class="fg"><label>Description</label><input type="text" id="tk-desc" placeholder="One-line description"/></div>
+        <div style="display:flex;gap:.38rem;margin-top:.7rem;"><button class="asave" onclick="saveTk()">Save Ticket</button><button class="acancel" onclick="cancelTk()">Cancel</button></div>
+      </div>
+    </div>
+
+    <!-- LOGOS -->
+    <div class="asec" id="at-logos">
+      <p class="anote">Upload Kip's real logo to replace the "K" lettermark in the nav. Assign to specific months for seasonal versions (e.g. Christmas in December).</p>
+      <div id="lg-prev-cur" style="margin-bottom:1rem;padding:.9rem;background:rgba(250,246,255,.025);border-radius:var(--r);"></div>
+      <div class="alist" id="al-lg"></div>
+      <div class="aform">
+        <h4 id="lg-fh">+ Add Logo</h4><input type="hidden" id="lg-id"/>
+        <div class="fg"><label>Label</label><input type="text" id="lg-label" placeholder="Main logo / Christmas edition"/></div>
+        <div class="fg"><label>Logo Image</label>
+          <div class="ul-row"><label class="ul-lbl"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload<input type="file" id="lg-f" accept="image/*"/></label></div>
+          <input type="url" id="lg-url" placeholder="https://..." oninput="pv('lg-url','lg-ip')"/><img class="ip" id="lg-ip"/>
+        </div>
+        <div class="fg"><label>Assign to months (optional)</label>
+          <div class="mo-grid">
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="0"/><span>Jan</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="1"/><span>Feb</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="2"/><span>Mar</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="3"/><span>Apr</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="4"/><span>May</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="5"/><span>Jun</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="6"/><span>Jul</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="7"/><span>Aug</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="8"/><span>Sep</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="9"/><span>Oct</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="10"/><span>Nov</span></label>
+            <label class="mo-lbl"><input type="checkbox" class="mo-cb" value="11"/><span>Dec</span></label>
+          </div>
+        </div>
+        <div style="display:flex;gap:.38rem;margin-top:.7rem;"><button class="asave" onclick="saveLg()">Save Logo</button><button class="acancel" onclick="cancelLg()">Cancel</button></div>
+      </div>
+    </div>
+
+    <!-- PROFILE PHOTO -->
+    <div class="asec" id="at-profile">
+      <p class="anote">Updates Kip's photo in the About / profile section of the site.</p>
+      <div style="display:flex;align-items:center;gap:1.1rem;margin-bottom:1.1rem;">
+        <div style="width:72px;height:72px;border-radius:50%;overflow:hidden;border:2px solid var(--g600);flex-shrink:0;">
+          <img id="kip-ap" src="kip-hero.jpg" style="width:100%;height:100%;object-fit:cover;" alt=""/>
+        </div>
+        <p style="font-size:.76rem;color:rgba(250,246,255,.32);">Current profile photo.</p>
+      </div>
+      <div class="aform">
+        <div class="fg"><label>New Photo</label>
+          <div class="ul-row"><label class="ul-lbl"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload<input type="file" id="kip-pf" accept="image/*"/></label></div>
+          <input type="url" id="kip-pu" placeholder="Or paste URL..." oninput="pvKP()"/><img class="ip" id="kip-pp"/>
+        </div>
+        <button class="asave" onclick="saveKP()">Save Profile Photo</button>
+      </div>
+    </div>
+
+    <!-- SUBSCRIBERS -->
+    <div class="asec" id="at-subs">
+      <div style="display:flex;gap:.38rem;margin-bottom:.9rem;flex-wrap:wrap;">
+        <button class="asave" onclick="copyEmails()">Copy All Emails</button>
+        <button class="acancel" onclick="clearEmails()">Clear All</button>
+      </div>
+      <div class="alist" id="al-sub"></div>
+    </div>
+
+  </div><!-- /admin-body -->
+</div><!-- /admin-app -->
+
+<div id="gl"></div>
+
+<script>
+// ════════════════════════════════════════════
+// SUPABASE — using Auth for real security
+// ════════════════════════════════════════════
+const SU = 'https://egqpuwrrycsaynwgunma.supabase.co';
+const SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVncXB1d3JyeWNzYXlud2d1bm1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzNDY0NTksImV4cCI6MjA5NjkyMjQ1OX0.qBS9holNo9mlQfv4BzvXC9aWH-MXvfgiqInbffuQ72Y';
+const sb = supabase.createClient(SU, SK);
+
+let EV=[],GL=[],BL=[],MC=[],TK=[],LG=[],SBS=[];
+const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ML=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// ════ AUTH ═══════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  const btn   = document.getElementById('login-btn');
+  const err   = document.getElementById('login-err');
+  if (!email || !pass) { showErr('Please enter email and password.'); return; }
+  btn.disabled = true; btn.textContent = 'Signing in...'; err.style.display='none';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if (error) { showErr('Login failed: ' + error.message); return; }
+  startAdmin(data.user);
+}
+function showErr(msg) {
+  const err = document.getElementById('login-err');
+  err.textContent = msg; err.style.display = 'block';
+}
+async function doSignOut() {
+  await sb.auth.signOut();
+  document.getElementById('admin-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('l-pass').value = '';
+}
+async function startAdmin(user) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('admin-app').style.display = 'block';
+  document.getElementById('user-email').textContent = user.email;
+  await loadAll();
+  renderALists();
+  // Show RLS notice if not yet set up (check by trying a write with anon key)
+  // We just show it once — admin can dismiss after running SQL
+  const rlsDone = localStorage.getItem('kip_rls_done');
+  if (!rlsDone) document.getElementById('rls-notice').style.display = 'block';
+}
+// Check if already logged in on page load
+window.addEventListener('DOMContentLoaded', async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) {
+    startAdmin(data.session.user);
+  }
+  // Wire all file inputs
+  wireF('hero-f', (url, mime) => {
+    document.getElementById('hero-url').value = url;
+    document.getElementById('hero-type').value = mime.startsWith('video/') ? 'video' : 'image';
+    pvHero(); toast('File uploaded');
+  });
+  wireF('ev-img-f', (url) => { document.getElementById('ev-img').value = url; pv('ev-img','ev-ip'); toast('Poster uploaded'); });
+  wireF('gl-f', (url, mime) => { document.getElementById('gl-url').value = url; pvGal(); toast('Media uploaded'); });
+  wireF('bl-img-f', (url) => { document.getElementById('bl-img').value = url; pv('bl-img','bl-ip'); toast('Image uploaded'); });
+  wireF('mc-img-f', (url) => { document.getElementById('mc-img').value = url; pv('mc-img','mc-ip'); toast('Image uploaded'); });
+  wireF('lg-f', (url) => { document.getElementById('lg-url').value = url; pv('lg-url','lg-ip'); toast('Logo uploaded'); });
+  wireF('kip-pf', (url) => { document.getElementById('kip-pu').value = url; pvKP(); toast('Photo uploaded. Click Save to apply.'); });
+  // Dismiss RLS notice
+  document.getElementById('rls-notice')?.addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    localStorage.setItem('kip_rls_done','1');
+    document.getElementById('rls-notice').style.display = 'none';
+  });
+});
+
+// ════ DB HELPERS (uses session token for writes) ═══
+async function db(t, m='GET', b=null, q='select=*') {
+  const { data: sess } = await sb.auth.getSession();
+  const token = sess?.session?.access_token || SK;
+  const u = `${SU}/rest/v1/${t}?${q}`;
+  const h = {'Content-Type':'application/json','apikey':SK,'Authorization':'Bearer '+token};
+  if (m !== 'GET') h['Prefer'] = 'return=representation';
+  const r = await fetch(u, {method:m, headers:h, body:b?JSON.stringify(b):null});
+  if (!r.ok) { let e=`${r.status}`; try{const j=await r.json();e=j.message||j.details||e;}catch(x){} throw new Error(e); }
+  if (r.status===204||m==='DELETE') return null;
+  return r.json();
+}
+const dg = (t,o='created_at.asc') => db(t,'GET',null,`select=*&order=${o}`);
+const di = (t,r) => db(t,'POST',r,'');
+const du = (t,id,r) => db(t,'PATCH',r,`id=eq.${id}`);
+const dd = (t,id) => db(t,'DELETE',null,`id=eq.${id}`);
+
+// ════ FILE UPLOAD ════════════════════════════
+async function upFile(file, bucket='kip-images') {
+  if (file.size > 50*1024*1024) throw new Error('File too large. Max 50MB.');
+  const m2e = {
+    'image/jpeg':'jpg','image/jpg':'jpg','image/png':'png','image/gif':'gif',
+    'image/webp':'webp','image/heic':'jpg','image/heif':'jpg',
+    'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'
+  };
+  let ext = m2e[(file.type||'').toLowerCase()];
+  if (!ext) { const p=file.name.split('.'); ext=p.length>1?p.pop().toLowerCase():'bin'; }
+  const n = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const { data: sess } = await sb.auth.getSession();
+  const token = sess?.session?.access_token || SK;
+  const r = await fetch(`${SU}/storage/v1/object/${bucket}/${n}`, {
+    method:'POST',
+    headers:{'Authorization':'Bearer '+token,'apikey':SK,'Content-Type':file.type||'application/octet-stream','x-upsert':'false'},
+    body:file
+  });
+  if (!r.ok) { let e=`Upload ${r.status}`; try{const j=await r.json();e=j.message||j.error||e;}catch(x){} throw new Error(e); }
+  return `${SU}/storage/v1/object/public/${bucket}/${n}`;
+}
+function wireF(fi, cb) {
+  const el = document.getElementById(fi); if (!el) return;
+  el.addEventListener('change', async () => {
+    const f = el.files[0]; if (!f) return;
+    toast('Uploading...', true, true);
+    try { const u = await upFile(f); cb(u, f.type||''); }
+    catch(e) { toast('Upload failed: '+e.message, false); }
+    finally { el.value=''; }
+  });
+}
+function isVideo(url) { return url && /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url); }
+
+// ════ TOAST ══════════════════════════════════
+function toast(msg, ok=true, ld=false) {
+  const el = document.getElementById('gl'); if (!el) return;
+  el.textContent = msg;
+  el.style.cssText = `position:fixed;bottom:1.3rem;left:50%;transform:translateX(-50%);border-radius:9999px;padding:.52rem 1.35rem;font-size:.76rem;font-weight:600;z-index:99999;font-family:'Outfit',sans-serif;opacity:1;transition:opacity .4s;box-shadow:0 4px 18px rgba(0,0,0,.42);white-space:nowrap;pointer-events:none;background:${ld?'var(--p900)':ok?'#1a4731':'#7f1d1d'};color:${ld?'var(--g500)':'white'};border:${ld?'1px solid var(--g600)':'none'};`;
+  if (!ld) setTimeout(() => { el.style.opacity='0'; }, 3000);
+}
+function pv(a,b) { const v=(document.getElementById(a)||{}).value||''; const p=document.getElementById(b); if(p){p.src=v;p.style.display=v?'block':'none';} }
+
+// ════ TAB SWITCH ═════════════════════════════
+function swTab(n) {
+  document.querySelectorAll('.atab').forEach(t=>t.classList.toggle('on', t.getAttribute('onclick')&&t.getAttribute('onclick').includes("'"+n+"'")));
+  document.querySelectorAll('.asec').forEach(s=>s.classList.toggle('on', s.id==='at-'+n));
+  if (n==='subs') renderSubs();
+}
+
+// ════ HERO MEDIA ═════════════════════════════
+function pvHero() {
+  const url = document.getElementById('hero-url').value.trim();
+  const pi = document.getElementById('hero-prev-img'); const pv2 = document.getElementById('hero-prev-vid');
+  if (isVideo(url)) { if(pi)pi.style.display='none'; if(pv2){pv2.src=url;pv2.style.display='block';} document.getElementById('hero-type').value='video'; }
+  else { if(pv2)pv2.style.display='none'; if(pi&&url){pi.src=url;pi.style.display='block';}else if(pi)pi.style.display='none'; document.getElementById('hero-type').value='image'; }
+}
+async function saveHeroMedia() {
+  const url = document.getElementById('hero-url').value.trim();
+  const type = document.getElementById('hero-type').value;
+  if (!url) { alert('Upload or paste a URL first.'); return; }
+  toast('Saving...', true, true);
+  try {
+    await db('settings','PATCH',{value:JSON.stringify({url,type}),updated_at:new Date().toISOString()},'key=eq.hero_media');
+    toast('Hero media updated! Refresh the main site to see it.');
+  } catch(e) { toast('Error: '+e.message, false); }
+}
+
+// ════ LOGO ═══════════════════════════════════
+function applyLogoPreview() {
+  const m = new Date().getMonth(); let lg = LG.find(l=>l.months&&l.months.includes(m)); if(!lg&&LG.length)lg=LG[LG.length-1];
+  const lp = document.getElementById('lg-prev-cur');
+  if (lp) lp.innerHTML = lg&&lg.url ? `<img src="${lg.url}" style="max-height:70px;object-fit:contain;border-radius:7px;background:#000;padding:5px;border:1px solid rgba(201,146,10,.18);"/><p style="font-size:.65rem;color:rgba(250,246,255,.28);margin-top:.38rem;">${lg.label||''} — active this month</p>` : '<p style="font-size:.72rem;color:rgba(250,246,255,.26);">No custom logo uploaded. Site shows the "K" lettermark.</p>';
+}
+async function saveLg() {
+  const id=document.getElementById('lg-id').value; const url=document.getElementById('lg-url').value.trim(); const label=document.getElementById('lg-label').value.trim(); const months=Array.from(document.querySelectorAll('.mo-cb:checked')).map(c=>parseInt(c.value));
+  if (!url) { alert('Upload or paste a logo URL.'); return; } toast('Saving...', true, true);
+  try { if(id)await du('logos',id,{url,label,months}); else await di('logos',{url,label,months}); await loadAll(); applyLogoPreview(); renderALists(); cancelLg(); toast('Logo saved'); }
+  catch(e) { toast('Error: '+e.message, false); }
+}
+async function deleteLg(id) { if(!confirm('Remove?'))return; try{await dd('logos',id);await loadAll();applyLogoPreview();renderALists();toast('Removed');}catch(e){toast('Error: '+e.message,false);} }
+function editLg(id) { const l=LG.find(x=>x.id===id);if(!l)return;document.getElementById('lg-id').value=id;document.getElementById('lg-url').value=l.url||'';document.getElementById('lg-label').value=l.label||'';document.querySelectorAll('.mo-cb').forEach(c=>c.checked=!!(l.months&&l.months.includes(parseInt(c.value))));pv('lg-url','lg-ip');document.getElementById('lg-fh').textContent='Edit Logo';swTab('logos'); }
+function cancelLg() { document.getElementById('lg-id').value='';document.getElementById('lg-url').value='';document.getElementById('lg-label').value='';document.querySelectorAll('.mo-cb').forEach(c=>c.checked=false);const p=document.getElementById('lg-ip');if(p)p.style.display='none';document.getElementById('lg-fh').textContent='+ Add Logo'; }
+
+// ════ EVENTS ═════════════════════════════════
+function fmtD(d){if(!d)return'';const dt=new Date(d+'T00:00:00');return dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});}
+async function saveEv() {
+  const id=document.getElementById('ev-id').value;
+  const ev={name:document.getElementById('ev-name').value.trim(),date:document.getElementById('ev-date').value,time:document.getElementById('ev-time').value.trim(),venue:document.getElementById('ev-venue').value.trim(),type:document.getElementById('ev-type').value,day:document.getElementById('ev-day').value,cat:document.getElementById('ev-cat').value,price:document.getElementById('ev-price').value.trim(),img:document.getElementById('ev-img').value.trim()||null};
+  if(!ev.name||!ev.date){alert('Name and date required.');return;} toast('Saving...', true, true);
+  try{if(id)await du('events',id,ev);else await di('events',ev);await loadAll();renderALists();cancelEv();toast('Event saved! Live on the site now.');}
+  catch(e){toast('Error: '+e.message,false);}
+}
+function editEv(id){const ev=EV.find(e=>e.id===id);if(!ev)return;document.getElementById('ev-id').value=id;document.getElementById('ev-name').value=ev.name||'';document.getElementById('ev-date').value=ev.date||'';document.getElementById('ev-time').value=ev.time||'';document.getElementById('ev-venue').value=ev.venue||'';document.getElementById('ev-type').value=ev.type||'In-Person';document.getElementById('ev-day').value=ev.day||'Weekend';document.getElementById('ev-cat').value=ev.cat||'Trivia';document.getElementById('ev-price').value=ev.price||'';document.getElementById('ev-img').value=ev.img||'';pv('ev-img','ev-ip');document.getElementById('ev-fh').textContent='Edit Event';swTab('events');}
+async function deleteEv(id){if(!confirm('Delete?'))return;try{await dd('events',id);await loadAll();renderALists();toast('Deleted');}catch(e){toast('Error: '+e.message,false);}}
+function cancelEv(){document.getElementById('ev-id').value='';['ev-name','ev-date','ev-time','ev-venue','ev-price','ev-img'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});const p=document.getElementById('ev-ip');if(p)p.style.display='none';document.getElementById('ev-fh').textContent='+ Add Event';}
+
+// ════ GALLERY ════════════════════════════════
+function pvGal(){
+  const url=document.getElementById('gl-url').value.trim();
+  const pi=document.getElementById('gl-ip-img');const pv2=document.getElementById('gl-ip-vid');
+  if(isVideo(url)){if(pi)pi.style.display='none';if(pv2){pv2.src=url;pv2.style.display='block';}}
+  else{if(pv2)pv2.style.display='none';if(pi&&url){pi.src=url;pi.style.display='block';}else if(pi)pi.style.display='none';}
+}
+async function saveGal(){
+  const id=document.getElementById('gl-id').value;
+  const url=(document.getElementById('gl-url').value||'').trim();
+  const cap=(document.getElementById('gl-cap').value||'').trim();
+  if(!url){alert('Upload or paste a URL.');return;} toast('Saving...', true, true);
+  // Save without media_type column — video detection is automatic from URL
+  try{if(id)await du('gallery',id,{url,cap});else await di('gallery',{url,cap});await loadAll();renderALists();cancelGal();toast('Media saved!');}
+  catch(e){toast('Error: '+e.message,false);}
+}
+function editGal(id){const gi=GL.find(x=>x.id===id);if(!gi)return;document.getElementById('gl-id').value=id;document.getElementById('gl-url').value=gi.url||'';document.getElementById('gl-cap').value=gi.cap||'';pvGal();document.getElementById('gl-fh').textContent='Edit Media';swTab('gallery');}
+async function deleteGal(id){if(!confirm('Remove?'))return;try{await dd('gallery',id);await loadAll();renderALists();toast('Removed');}catch(e){toast('Error: '+e.message,false);}}
+function cancelGal(){document.getElementById('gl-id').value='';['gl-url','gl-cap'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});const pi=document.getElementById('gl-ip-img');const pv2=document.getElementById('gl-ip-vid');if(pi)pi.style.display='none';if(pv2){pv2.src='';pv2.style.display='none';}document.getElementById('gl-fh').textContent='+ Add Photo or Video';}
+
+// ════ BLOG ════════════════════════════════════
+async function saveBl(){const id=document.getElementById('bl-id').value;const b={title:document.getElementById('bl-title').value.trim(),tag:document.getElementById('bl-tag').value.trim()||null,emoji:document.getElementById('bl-emoji').value.trim()||null,exc:document.getElementById('bl-exc').value.trim()||null,img:document.getElementById('bl-img').value.trim()||null,date:new Date().toISOString().split('T')[0]};if(!b.title){alert('Title required.');return;}toast('Publishing...', true, true);try{if(id)await du('blog',id,b);else await di('blog',b);await loadAll();renderALists();cancelBl();toast('Post published!');}catch(e){toast('Error: '+e.message,false);}}
+function editBl(id){const b=BL.find(x=>x.id===id);if(!b)return;document.getElementById('bl-id').value=id;document.getElementById('bl-title').value=b.title||'';document.getElementById('bl-tag').value=b.tag||'';document.getElementById('bl-emoji').value=b.emoji||'';document.getElementById('bl-exc').value=b.exc||'';document.getElementById('bl-img').value=b.img||'';pv('bl-img','bl-ip');document.getElementById('bl-fh').textContent='Edit Post';swTab('blog');}
+async function deleteBl(id){if(!confirm('Delete?'))return;try{await dd('blog',id);await loadAll();renderALists();toast('Deleted');}catch(e){toast('Error: '+e.message,false);}}
+function cancelBl(){document.getElementById('bl-id').value='';['bl-title','bl-tag','bl-emoji','bl-exc','bl-img'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});const p=document.getElementById('bl-ip');if(p)p.style.display='none';document.getElementById('bl-fh').textContent='+ Write Post';}
+
+// ════ MERCH ══════════════════════════════════
+async function saveMc(){const id=document.getElementById('mc-id').value;const m={name:document.getElementById('mc-name').value.trim(),price:document.getElementById('mc-price').value.trim(),link:document.getElementById('mc-link').value.trim(),description:document.getElementById('mc-desc').value.trim(),img:document.getElementById('mc-img').value.trim()||null};if(!m.name){alert('Name required.');return;}toast('Saving...', true, true);try{if(id)await du('merch',id,m);else await di('merch',m);await loadAll();renderALists();cancelMc();toast('Saved');}catch(e){toast('Error: '+e.message,false);}}
+function editMc(id){const m=MC.find(x=>x.id===id);if(!m)return;document.getElementById('mc-id').value=id;document.getElementById('mc-name').value=m.name||'';document.getElementById('mc-price').value=m.price||'';document.getElementById('mc-link').value=m.link||'';document.getElementById('mc-desc').value=m.description||'';document.getElementById('mc-img').value=m.img||'';pv('mc-img','mc-ip');document.getElementById('mc-fh').textContent='Edit Item';swTab('merch');}
+async function deleteMc(id){if(!confirm('Delete?'))return;try{await dd('merch',id);await loadAll();renderALists();toast('Deleted');}catch(e){toast('Error: '+e.message,false);}}
+function cancelMc(){document.getElementById('mc-id').value='';['mc-name','mc-price','mc-link','mc-desc','mc-img'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});const p=document.getElementById('mc-ip');if(p)p.style.display='none';document.getElementById('mc-fh').textContent='+ Add Item';}
+
+// ════ TICKETS ════════════════════════════════
+async function saveTk(){const id=document.getElementById('tk-id').value;const t={name:document.getElementById('tk-name').value.trim(),event_name:document.getElementById('tk-event').value.trim(),price:document.getElementById('tk-price').value.trim(),url:document.getElementById('tk-url').value.trim(),description:document.getElementById('tk-desc').value.trim()};if(!t.name||!t.url){alert('Platform and URL required.');return;}toast('Saving...', true, true);try{if(id)await du('tickets',id,t);else await di('tickets',t);await loadAll();renderALists();cancelTk();toast('Saved');}catch(e){toast('Error: '+e.message,false);}}
+function editTk(id){const t=TK.find(x=>x.id===id);if(!t)return;document.getElementById('tk-id').value=id;document.getElementById('tk-name').value=t.name||'';document.getElementById('tk-event').value=t.event_name||'';document.getElementById('tk-price').value=t.price||'';document.getElementById('tk-url').value=t.url||'';document.getElementById('tk-desc').value=t.description||'';document.getElementById('tk-fh').textContent='Edit Ticket';swTab('tickets');}
+async function deleteTk(id){if(!confirm('Delete?'))return;try{await dd('tickets',id);await loadAll();renderALists();toast('Deleted');}catch(e){toast('Error: '+e.message,false);}}
+function cancelTk(){document.getElementById('tk-id').value='';['tk-name','tk-event','tk-price','tk-url','tk-desc'].forEach(i=>{const el=document.getElementById(i);if(el)el.value='';});document.getElementById('tk-fh').textContent='+ Add Ticket Link';}
+
+// ════ PROFILE PHOTO ══════════════════════════
+function pvKP(){const u=document.getElementById('kip-pu').value.trim();const p=document.getElementById('kip-pp');if(p){p.src=u;p.style.display=u?'block':'none';}}
+async function saveKP(){
+  const url=document.getElementById('kip-pu').value.trim();if(!url){alert('Upload or paste a URL.');return;}toast('Saving...', true, true);
+  try{await db('settings','PATCH',{value:url,updated_at:new Date().toISOString()},'key=eq.profile_photo');const ap=document.getElementById('kip-ap');if(ap)ap.src=url;document.getElementById('kip-pu').value='';const pp=document.getElementById('kip-pp');if(pp)pp.style.display='none';toast('Profile photo updated!');}
+  catch(e){toast('Error: '+e.message,false);}
+}
+
+// ════ SUBSCRIBERS ════════════════════════════
+function renderSubs(){const l=document.getElementById('al-sub');if(!l)return;l.innerHTML='';if(!SBS.length){l.innerHTML='<p style="color:rgba(250,246,255,.25);font-size:.76rem;">No subscribers yet.</p>';return;}SBS.forEach(s=>{const item=document.createElement('div');item.className='em-item';item.innerHTML=`<span>${s.email}<small style="opacity:.32;margin-left:.45rem;">${new Date(s.created_at).toLocaleDateString()}</small></span><button onclick="removeSub('${s.id}')">✕</button>`;l.appendChild(item);});}
+async function removeSub(id){try{await dd('subscribers',id);SBS=SBS.filter(s=>s.id!==id);renderSubs();toast('Removed');}catch(e){toast('Error: '+e.message,false);}}
+async function clearEmails(){if(!confirm('Clear ALL subscribers? This cannot be undone.'))return;try{await db('subscribers','DELETE',null,'id=neq.00000000-0000-0000-0000-000000000000');SBS=[];renderSubs();toast('Cleared');}catch(e){toast('Error: '+e.message,false);}}
+function copyEmails(){if(!SBS.length){alert('No subscribers yet.');return;}navigator.clipboard.writeText(SBS.map(s=>s.email).join(', ')).then(()=>toast('Copied '+SBS.length+' emails!'));}
+
+// ════ ADMIN LISTS ════════════════════════════
+function mkList(lid,items,f0,fs,ef,df){
+  const el=document.getElementById(lid);if(!el)return;el.innerHTML='';
+  if(!items.length){el.innerHTML='<p style="color:rgba(250,246,255,.25);font-size:.72rem;">None yet.</p>';return;}
+  items.forEach(item=>{const div=document.createElement('div');div.className='ai';div.innerHTML=`<div><strong>${item[f0]||'(untitled)'}</strong><span>${[fs].flat().map(f=>item[f]).filter(Boolean).join(' · ')}</span></div><div class="ai-btns"><button class="btn-ed" onclick="${ef}('${item.id}')">Edit</button><button class="btn-dl" onclick="${df}('${item.id}')">Del</button></div>`;el.appendChild(div);});
+}
+function renderALists(){
+  mkList('al-ev',EV,'name',['date','type','cat'],'editEv','deleteEv');
+  mkList('al-gal',GL,'url',['cap'],'editGal','deleteGal');
+  mkList('al-bl',BL,'title',['tag','date'],'editBl','deleteBl');
+  mkList('al-mc',MC,'name',['price'],'editMc','deleteMc');
+  mkList('al-tk',TK,'name',['event_name','price'],'editTk','deleteTk');
+  const ll=document.getElementById('al-lg');if(ll){ll.innerHTML='';if(!LG.length){ll.innerHTML='<p style="color:rgba(250,246,255,.25);font-size:.72rem;">None yet.</p>';}LG.forEach(l=>{const div=document.createElement('div');div.className='ai';div.innerHTML=`<div>${l.url?`<img src="${l.url}" style="height:28px;object-fit:contain;margin-bottom:3px;display:block;background:#000;padding:2px;border-radius:4px;"/>`:''}<strong>${l.label||'(no label)'}</strong><span>Months: ${(l.months||[]).map(n=>MS[n]).join(', ')||'All'}</span></div><div class="ai-btns"><button class="btn-ed" onclick="editLg('${l.id}')">Edit</button><button class="btn-dl" onclick="deleteLg('${l.id}')">Del</button></div>`;ll.appendChild(div);});}
+  renderSubs();
+  applyLogoPreview();
+}
+
+// ════ LOAD DATA ══════════════════════════════
+async function loadAll(){
+  try{
+    const[ev,gl,bl,mc,tk,lg,sub]=await Promise.all([dg('events','date.asc'),dg('gallery','created_at.asc'),dg('blog','created_at.desc'),dg('merch','created_at.asc'),dg('tickets','created_at.asc'),dg('logos','created_at.asc'),dg('subscribers','created_at.desc')]);
+    EV=ev||[];GL=gl||[];BL=bl||[];MC=mc||[];TK=tk||[];LG=lg||[];SBS=sub||[];
+  }catch(e){console.warn('Load error:',e);}
+}
+</script>
+</body>
+</html>
